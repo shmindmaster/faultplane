@@ -31,7 +31,6 @@ Publishing to npm or PyPI is a separate manual step: `docs/DEPLOYMENT.md`.
 
 ## Code Review Rules
 
-Shared fleet guideline: AgentHub `docs/development/pr-review-guideline.md`.
 Reviewers: Sentry Seer through the 2026-12-08 transition, and Codex.
 Codex leads security review and becomes the primary PR reviewer after the transition.
 

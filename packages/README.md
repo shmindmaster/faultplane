@@ -11,6 +11,6 @@ to keep the owned GitHub repository count ≤20.
 | agent-eval-playbook | shmindmaster/agent-eval-playbook | 850ab087d3cd0ae5d145792088a3db614b2a5e8e |
 
 Full git mirrors and bundles (with SHA-256) are retained under
-`%LOCALAPPDATA%/AgentHub/tmp/portfolio-retire-2026-11-27/mirrors/`.
+`<retired-local-archive>/tmp/portfolio-retire-2026-11-27/mirrors/`.
 Package identities, licenses, and public interfaces are preserved in each package tree.
 Do not publish private code here.
