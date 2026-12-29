@@ -7,7 +7,8 @@ Exactly these ten documents: `ARCHITECTURE.md`, `PRODUCT.md`,
 `TESTING.md`, `DEPLOYMENT.md`, `OPERATIONS.md`.
 
 `API.md` is the scenario language. `docs/media/` is the demo recording.
-Do not add an eleventh document.
+Do not add an eleventh document. The one exception is `docs/notebook/`, the
+plain-language overview pack, which is rewritten as a set after a large milestone.
 
 ## Root contract
 
