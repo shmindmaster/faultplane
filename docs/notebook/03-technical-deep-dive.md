@@ -99,7 +99,7 @@ This is a starting draft on purpose. The generated checks say that there should 
 
 ## What the research says
 
-A 2026 study by Microsoft researchers supports the central design choice. It ran 25,930 test episodes with nine recent models and injected faults at the service boundary.
+A 2026 preprint from Microsoft Research supports the central design choice. It ran 25,930 test episodes with nine recent models and injected faults at the service boundary.
 
 When a quick look could reveal whether a write had landed, the strongest models almost never repeated it: 0.5% of episodes. When a look could not help, because the request was still in flight or had been delivered twice, the same models repeated it in 56% and 74% of episodes. Agents reported success in 90% of the episodes in which they had duplicated something.
 

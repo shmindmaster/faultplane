@@ -8,7 +8,7 @@ Faultplane is a working product built by Sarosh Hussain. All examples use made-u
 
 - **Engineers building agents.** They care about retries, duplicates and tests that run on every change.
 - **Support and operations leaders.** They care about customers getting one answer and one refund.
-- **Hiring managers.** They care about clear thinking on a hard reliability problem.
+- **Technical leaders.** They care about knowing whether a new version is safe to ship.
 - **General audience.** The story of a refund that happened twice.
 
 ## Tone
@@ -46,7 +46,7 @@ Direct, practical and a little dry. Explain a technical term once, then use the 
 2. **Explainer video, whiteboard style, support leaders.** "Explain why 'it timed out' does not mean 'it did not happen'. No app screens."
 3. **Immersive audio, agent engineers.** "Discuss how to test an agent when failures are ambiguous. Spend most of the time on state."
 4. **Brief audio, executives.** "In two minutes, explain why an agent that sounds right can still act twice."
-5. **Slide deck, hiring managers.** "Present Faultplane as an engineering case study: stateful backends, faults, effects and checks."
+5. **Slide deck, technical leaders.** "Present Faultplane as an engineering case study: stateful backends, faults, effects and checks."
 6. **Infographic, engineers.** "Compare the careless and careful agents across the three demo scenarios. Use only facts in the sources."
 7. **Comic, general audience.** "Two robot support agents get the same refund request on a day when everything breaks."
 8. **Quiz, new agent developers.** "Test which habit prevents each problem: reading back, using a key, waiting, or asking a person."
