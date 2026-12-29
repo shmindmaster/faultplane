@@ -7,6 +7,16 @@ tags: [architecture, operations]
 
 # faultplane repository map
 
+## Finding the outcome of an interrupted write
+
+Choose a fault scenario and record the backend state before the request. If a timeout follows the write, inspect the resulting state before retrying. A missing response leaves the outcome uncertain.
+
+### How to verify the change
+
+Replay the same request identity, then compare with a genuinely new operation. Inspect the state transition and number of side effects in both cases.
+
+[Implementation and test locations](source-index.md)
+
 Start with a scenario and its stateful backend. Inject a timeout after a write and inspect the final state for duplicate side effects. Turn the failing scenario into a regression test before adopting a CI gate.
 
 ## Source guide
