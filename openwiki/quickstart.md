@@ -1,45 +1,35 @@
 ---
 type: overview
 title: "faultplane repository map"
-description: "Source navigation, workflow boundaries and checks for faultplane."
-tags: [architecture, operations]
+description: "What faultplane is, the applications in this repository and where each behaviour lives."
+tags: [architecture]
 ---
 
 # faultplane repository map
 
-## Finding the outcome of an interrupted write
+faultplane runs an AI agent against local, stateful stand-ins for Zendesk, Slack, Linear and HTTP/JSON APIs, injects timeouts, 429s, 5xx, lost responses and duplicate deliveries, and asserts on the side effects the agent would have caused. It is a library, a CLI and a composite GitHub Action. There is no hosted service.
 
-Choose a fault scenario and record the backend state before the request. If a timeout follows the write, inspect the resulting state before retrying. A missing response leaves the outcome uncertain.
+## Applications
 
-### How to verify the change
+| Application | Path | Ships as |
+| --- | --- | --- |
+| faultplane | [src](../src/index.ts) | npm `faultplane` (also the `fakeplane` bin), [action.yml](../action.yml) |
+| replyonce | [packages/replyonce](packages/replyonce.md) | npm and PyPI `replyonce` |
+| subtext-scan | [packages/subtext-scan](packages/subtext-scan.md) | npm `subtext-scan`, CLI and MCP server |
+| prompt-safeguards | [packages/safeguards](packages/safeguards.md) | PyPI `prompt-safeguards`, GitHub Action |
+| fakeplane shim, eval playbook | [other](packages/other.md) | rename shim; unpublished harness |
 
-Replay the same request identity, then compare with a genuinely new operation. Inspect the state transition and number of side effects in both cases.
+## Start here
 
-[Implementation and test locations](source-index.md)
+1. [Component boundaries](architecture/system.md)
+2. [A scenario run](workflows/scenario-run.md)
+3. [Scenario language](interfaces/scenario-language.md)
+4. [Verification](operations/verification.md)
 
-Start with a scenario and its stateful backend. Inject a timeout after a write and inspect the final state for duplicate side effects. Turn the failing scenario into a regression test before adopting a CI gate.
+## Core rule
 
-## Source guide
+A stand-in keeps state. A write that committed during an injected timeout is visible to the next read, so a blind retry produces a second effect that assertions count. The logic is in [world.ts](../src/world.ts) and tested in [world.test.ts](../test/world.test.ts).
 
-[README](../README.md) · [Engineering instructions](../AGENTS.md)
+## Repository documents
 
-- [Why](../README.md#L43)
-- [Quickstart (under 2 minutes)](../README.md#L49)
-- [How it works](../README.md#L68)
-- [A scenario](../README.md#L98)
-- [Incident to regression test](../README.md#L163)
-- [Block releases in CI](../README.md#L179)
-- [Explore by hand](../README.md#L204)
-- [Library](../README.md#L214)
-- [Honest limits](../README.md#L226)
-- [Name](../README.md#L238)
-- [Contributing, security, license](../README.md#L244)
-- [Related agent tooling (consolidated)](../README.md#L250)
-
-## Root scripts
-
-[package.json](../package.json) defines `build`, `typecheck`, `test`, `test:unit`. Check the script definitions and prerequisites before running them.
-
-## Evidence
-
-Mapped on 2026-12-29 from README blob `f0e8e3fc95972895a5705cfd42c628f0e654702a` and package manifest blob `e49690064d4e25cfacd5332cac69a2dfb5d27c20`. This guide describes repository documentation. Verify implementation and deployment separately.
+[README](../README.md) · [AGENTS](../AGENTS.md) · [docs index](../docs/README.md) · [source and test index](source-index.md)
