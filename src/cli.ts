@@ -193,12 +193,17 @@ async function cmdReport(args: string[]): Promise<number> {
   }
   if (!values.assert) return 0;
   const [loaded] = loadScenarioFile(values.assert);
-  const res = await fetch(`${base}/_faultplane/assert`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ assert: loaded.scenario.assert }) });
+  const assertions = loaded.scenario.assert;
+  const res = await fetch(`${base}/_faultplane/assert`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ assert: assertions.filter((a) => a.script === undefined) }) });
   const body: any = await res.json();
   if (!res.ok) fail(body?.error?.message ?? `assert failed with HTTP ${res.status}`);
+  // The server refuses `script` assertions, so they run here against the recorded report.
+  const recorded = { calls: report.calls, effects: report.effects, snapshot: () => report.state } as unknown as World;
+  const scripted = await evaluateAssertions(assertions.filter((a) => a.script !== undefined), { world: recorded, turns: [], dir: loaded.dir });
+  const results = assertions.map((a) => (a.script === undefined ? body.results.shift() : scripted.shift()!));
   process.stdout.write(`\n${color.bold("Assertions:")}\n`);
-  for (const r of body.results) process.stdout.write(r.ok ? `  ${color.green("✓")} ${r.name}\n` : `  ${color.red("✗")} ${r.name}\n    ${color.dim(r.message)}\n`);
-  return body.ok ? 0 : 1;
+  for (const r of results) process.stdout.write(r.ok ? `  ${color.green("✓")} ${r.name}\n` : `  ${color.red("✗")} ${r.name}\n    ${color.dim(r.message)}\n`);
+  return results.every((r) => r.ok) ? 0 : 1;
 }
 
 function readTrace(file: string): unknown {

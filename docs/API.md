@@ -227,4 +227,4 @@ assert:                        # appended to every scenario
 | `POST /_faultplane/reset` | Rebuild state from the seed |
 | `POST /_faultplane/faults` | Replace faults: `{ "faults": [...] }` |
 | `POST /_faultplane/turn` | Apply a user turn and get the event back |
-| `POST /_faultplane/assert` | Evaluate `{ "assert": [...] }` against the current state |
+| `POST /_faultplane/assert` | Evaluate `{ "assert": [...] }` against the current state. `script` assertions are refused (`400 script_not_allowed`); `faultplane report --assert` runs them locally, resolving paths from the assert file's directory |

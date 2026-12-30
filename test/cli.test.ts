@@ -120,6 +120,40 @@ describe("cli", () => {
     }
   });
 
+  it("refuses script assertions over HTTP and runs them inside `report`", async () => {
+    const { spawn } = await import("node:child_process");
+    const dir = mkdtempSync(join(tmpdir(), "faultplane-script-"));
+    const marker = join(dir, "ran.txt");
+    const check = join(dir, "check.mjs");
+    // The script records which command imported it.
+    writeFileSync(check, `import { writeFileSync } from "node:fs";\nexport default ({ calls }) => { writeFileSync(${JSON.stringify(marker)}, process.argv[2]); return calls.length === 1; };\n`);
+    const scenario = join(dir, "scenario.yaml");
+    writeFileSync(scenario, "turns: [hi]\nassert:\n  - script: ./check.mjs\n  - effects: zendesk.ticket.reply\n    count: 0\n");
+    const up = spawn(process.execPath, [join(root, "dist", "cli.js"), "up", "--port", "0"], { cwd: root, env: plainEnv() });
+    try {
+      const base = await new Promise<string>((resolve, reject) => {
+        let banner = "";
+        up.stdout.on("data", (d) => {
+          banner += String(d);
+          const url = /HTTP\s+(http:\/\/127\.0\.0\.1:\d+)/.exec(banner)?.[1];
+          if (url && banner.includes("Ctrl+C")) resolve(url);
+        });
+        up.on("exit", (code) => reject(new Error(`up exited ${code}`)));
+      });
+      await fetch(`${base}/zendesk/api/v2/tickets`);
+      const post = await fetch(`${base}/_faultplane/assert`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ assert: [{ script: check }] }) });
+      expect(post.status).toBe(400);
+      expect(existsSync(marker)).toBe(false);
+
+      const r = cli(["report", "--url", base, "--assert", scenario]);
+      expect(r.stdout).toMatch(/✓ script \.\/check\.mjs\s+✓ no zendesk\.ticket\.reply effect/);
+      expect(r.status).toBe(0);
+      expect(readFileSync(marker, "utf8")).toBe("report");
+    } finally {
+      up.kill();
+    }
+  });
+
   it("honours FORCE_COLOR when output is not a terminal", () => {
     const ansi = /\x1b\[\d+m/;
     const forced = cli(["validate", "demo/scenarios"], root, { ...plainEnv(), FORCE_COLOR: "1" });

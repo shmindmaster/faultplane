@@ -16,7 +16,7 @@ tags: [api, cli]
 | `run [paths]` | Run scenarios (default `scenarios/`). `--agent`, `--agent-url`, `--agent-module`, `--junit`, `--json`, `--markdown`, `--repeat`, `--filter`, `--bail`, `--verbose`, `--quiet`, `--config` |
 | `up` | Serve backends on `127.0.0.1:4010`. `--scenario`, `--port`, `--host`, `--record` |
 | `mcp` | Same tools as an MCP server over stdio. `--scenario`, `--record` |
-| `report` | Read a running `up` server; `--url`, `--assert`, `--json` |
+| `report` | Read a running `up` server; `--url`, `--assert`, `--json`. `script` assertions run in this process |
 | `from-trace` | See [from-trace](../workflows/from-trace.md). `-o`, `--name`, `--no-redact` |
 | `validate` | Schema check without running |
 | `demo` | Naive agent must fail, careful agent must pass ([demo](../../demo/scenarios/refund-duplicate-webhook.yaml)) |

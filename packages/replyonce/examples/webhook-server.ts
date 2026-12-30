@@ -37,7 +37,7 @@ const server = createServer(async (req, res) => {
 });
 
 async function main() {
-  await new Promise<void>((r) => server.listen(0, r));
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/events`;
   const event = JSON.stringify({ event_id: 'Ev0123', event: { channel: 'C-support', text: 'Printer is on fire' } });
   const post = () => fetch(url, { method: 'POST', body: event }).then(async (r) => `${r.status} ${await r.text()}`);

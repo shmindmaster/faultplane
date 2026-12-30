@@ -13,7 +13,7 @@ const MAX_BODY = 5 * 1024 * 1024;
 export interface ControlHooks {
   /** Rebuild the world from its seed. */
   reset?: () => World;
-  /** Evaluate assertions against the current world (used by `faultplane report --assert`). */
+  /** Evaluate assertions against the current world (used by `faultplane report --assert`). Never receives `script` assertions. */
   assert?: (world: World, assertions: unknown[]) => unknown | Promise<unknown>;
   /** Apply a user turn to the world and return the event the agent would receive. */
   injectTurn?: (world: World, turn: Record<string, unknown>) => unknown;
@@ -55,7 +55,8 @@ export class FakeServer {
         else res.end();
       });
     });
-    const host = this.options.host ?? "127.0.0.1";
+    // `||`, not `??`: Node treats an empty host as every interface.
+    const host = this.options.host || "127.0.0.1";
     await new Promise<void>((resolve, reject) => {
       this.server!.once("error", reject);
       this.server!.listen(this.options.port ?? 0, host, () => resolve());
@@ -193,13 +194,19 @@ export class FakeServer {
       case "POST /faults":
         w.setFaults(Array.isArray(body?.faults) ? body.faults : []);
         return sendJson(res, 200, { ok: true });
-      case "POST /assert":
+      case "POST /assert": {
         if (!this.hooks.assert) return sendJson(res, 501, { error: { code: "unsupported", message: "assert not available" } });
+        const assertions: unknown[] = Array.isArray(body?.assert) ? body.assert : [];
+        // A `script` assertion imports a JavaScript file, so it is never accepted from the network.
+        if (assertions.some((a) => typeof a === "object" && a !== null && "script" in a)) {
+          return sendJson(res, 400, { error: { code: "script_not_allowed", message: "script assertions are not accepted over HTTP; use `faultplane report --assert` or `faultplane run`" } });
+        }
         try {
-          return sendJson(res, 200, await this.hooks.assert(w, Array.isArray(body?.assert) ? body.assert : []));
+          return sendJson(res, 200, await this.hooks.assert(w, assertions));
         } catch (err) {
           return sendJson(res, 400, { error: { code: "bad_assertions", message: err instanceof Error ? err.message : String(err) } });
         }
+      }
       case "POST /turn":
         if (!this.hooks.injectTurn) return sendJson(res, 501, { error: { code: "unsupported", message: "turn injection not available" } });
         try {
