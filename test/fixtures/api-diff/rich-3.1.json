@@ -1,0 +1,103 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Rich", "version": "1.0.0" },
+  "servers": [{ "url": "/v1" }],
+  "security": [{ "ApiKey": [] }],
+  "paths": {
+    "/items/{id}": {
+      "$ref": "#/components/pathItems/ItemPath",
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ItemId",
+          "description": "item id"
+        }
+      ]
+    }
+  },
+  "webhooks": {
+    "itemChanged": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/Item" } }
+          }
+        },
+        "responses": { "200": { "description": "ok" } }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ApiKey": { "type": "apiKey", "in": "header", "name": "X-Key" }
+    },
+    "parameters": {
+      "ItemId": {
+        "$ref": "#/components/parameters/ItemIdBase"
+      },
+      "ItemIdBase": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "string" }
+      }
+    },
+    "pathItems": {
+      "ItemPath": {
+        "get": {
+          "operationId": "getItem",
+          "parameters": [
+            {
+              "name": "ID",
+              "in": "query",
+              "schema": { "$ref": "#/components/schemas/Label", "maxLength": 20 }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "ok",
+              "headers": { "x-id": { "schema": { "type": "string" } } },
+              "content": {
+                "application/json": { "schema": { "$ref": "#/components/schemas/Item" } },
+                "text/event-stream": { "schema": { "type": "string" } }
+              }
+            },
+            "400": {
+              "description": "bad",
+              "content": {
+                "application/json": { "schema": { "type": "object", "properties": { "error": { "type": "string" } } } }
+              }
+            }
+          }
+        },
+        "query": {
+          "operationId": "queryItem",
+          "responses": {
+            "200": {
+              "description": "ok",
+              "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Item" } } }
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Label": { "type": "string" },
+      "Item": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string" },
+          "next": { "$ref": "#/components/schemas/Item", "description": "the next one" }
+        }
+      },
+      "Write": {
+        "type": "object",
+        "properties": {
+          "secret": { "type": "string", "writeOnly": true },
+          "shown": { "type": "string", "readOnly": true },
+          "token": { "const": "a", "type": "string" }
+        }
+      }
+    }
+  }
+}

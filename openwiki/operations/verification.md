@@ -22,7 +22,7 @@ docker compose run --rm typecheck
 | [http](../../test/http.test.ts), [mcp](../../test/mcp.test.ts) | transports |
 | [runner](../../test/runner.test.ts) | demo agents, adapters, schema errors |
 | [matchers](../../test/matchers.test.ts), [trace](../../test/trace.test.ts) | matchers, PII, trace conversion |
-| [api-diff](../../test/api-diff.test.ts) | OpenAPI 3 caller-breaking changes, `$ref` fan-out, cycles, path rename, type direction, remote `$ref`, scenarios |
+| [api-diff](../../test/api-diff.test.ts) | OpenAPI 3 caller-breaking changes, `$ref` fan-out, `allOf` fan-out, cycles, path rename, type direction, remote `$ref`, mutation walk of rich 3.0 and 3.1 documents, scenarios |
 | [cli](../../test/cli.test.ts), [compat](../../test/compat.test.ts), [color](../../test/color.test.ts) | commands, `fakeplane` aliases |
 
 ## CI

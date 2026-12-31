@@ -4,7 +4,7 @@
 
 ### Added
 
-- `faultplane api-diff <old-openapi> <new-openapi> [--scenarios <dir>] [--json]` compares two local OpenAPI 3 files and lists caller-breaking changes. Schemas are compared side by side; a local `$ref` is resolved only when reached, including cycles. A remote `$ref`, an unsupported construct, a changed `format` or limit, or request `additionalProperties` that differ between the files is reported as not checked. A success response enum that gains a value is not reported. The command does not fetch vendor files or open pull requests.
+- `faultplane api-diff <old-openapi> <new-openapi> [--scenarios <dir>] [--json]` compares two local OpenAPI 3 files and lists caller-breaking changes. Schemas are compared side by side; a local `$ref` is resolved when reached, including cycles, keys beside the reference, YAML merge keys, and percent-encoded pointers. A referenced schema file may omit the `openapi` key. A remote `$ref`, a schema keyword the command does not walk, a changed `format` or limit, `additionalProperties` on a request or a response, non-JSON content, callbacks, webhooks, `security`, `servers`, response headers, error bodies, a new success status, or any other unrecognised key that differs between the files is reported as not checked, and the text output names the field. A change to the values of a success response enum is not reported. A new optional request field, a new response field, and a new operation stay exit 0. The command does not fetch vendor files or open pull requests.
 
 ### Changed
 
