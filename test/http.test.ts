@@ -91,4 +91,28 @@ describe("HTTP fakes", () => {
     const report = await json(await fetch(`${u.base}/_faultplane/report`));
     expect(report.body.calls[0]).toMatchObject({ op: "zendesk.ticket.list", transport: "http" });
   });
+
+  it("never passes a `script` assertion from HTTP to the assert hook", async () => {
+    const received: unknown[][] = [];
+    server = new FakeServer(createWorld({ seed: { zendesk: {} } }), {
+      hooks: {
+        assert: (_world, assertions) => {
+          received.push(assertions);
+          return { ok: true, results: [] };
+        },
+      },
+    });
+    const u = await server.start();
+    for (const prefix of ["_faultplane", "_fakeplane"]) {
+      const r = await json(await fetch(`${u.base}/${prefix}/assert`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ assert: [{ effects: "*", count: 0 }, { script: "./check.mjs" }] }) }));
+      expect(r).toMatchObject({ status: 400, body: { error: { code: "script_not_allowed" } } });
+    }
+    expect(received).toEqual([]);
+  });
+
+  it.each([undefined, ""])("listens on loopback only when host is %j", async (host) => {
+    server = new FakeServer(createWorld({ seed: {} }), { host });
+    await server.start();
+    expect((server as any).server.address().address).toBe("127.0.0.1");
+  });
 });

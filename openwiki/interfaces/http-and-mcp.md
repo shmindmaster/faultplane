@@ -37,6 +37,6 @@ Under `/_faultplane` (alias `/_fakeplane`).
 | `POST /reset` | rebuild from seed |
 | `POST /faults` | replace fault rules (not schema validated) |
 | `POST /turn` | apply a user turn, return the event |
-| `POST /assert` | evaluate assertions against current state |
+| `POST /assert` | evaluate assertions against current state; `script` assertions get `400 script_not_allowed` |
 
 `reset`, `turn` and `assert` need hooks that only `up` installs; otherwise they return 501.

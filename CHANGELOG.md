@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- `POST /_faultplane/assert` refuses `script` assertions with `400 script_not_allowed`. `faultplane report --assert` still runs them, now in its own process, with paths resolved from the assert file's directory.
+- An empty `--host` (or `host: ""` in the library) now binds `127.0.0.1` instead of every interface.
+
 ## 0.2.2 (2026-12-10)
 
 - npm README matches the repository: the library example uses `FaultplaneServer`, and docs call the backends stand-in backends. The `fakeplane` keyword is dropped; the `fakeplane` command, environment variables, control path and config files keep working. No code change.
