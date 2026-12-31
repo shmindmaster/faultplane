@@ -23,6 +23,7 @@ node dist/cli.js demo
 | `src/server.ts`, `src/mcp.ts` | HTTP server and MCP (Streamable HTTP + stdio) |
 | `src/scenario.ts`, `src/assertions.ts`, `src/runner.ts` | Scenario format, assertions, agent runs |
 | `src/trace.ts` | `from-trace` |
+| `src/api-diff.ts` | `api-diff` |
 | `demo/`, `examples/` | Bundled scenarios and agents |
 
 ## Adding an operation or backend

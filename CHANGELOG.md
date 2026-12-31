@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- `faultplane api-diff <old-openapi> <new-openapi> [--scenarios <dir>] [--json]` compares two local OpenAPI 3 files and lists caller-breaking changes. Schemas are compared side by side; a local `$ref` is resolved only when reached, including cycles. A remote `$ref`, an unsupported construct, a changed `format` or limit, or request `additionalProperties` that differ between the files is reported as not checked. A success response enum that gains a value is not reported. The command does not fetch vendor files or open pull requests.
+
 ### Changed
 
 - `POST /_faultplane/assert` refuses `script` assertions with `400 script_not_allowed`. `faultplane report --assert` still runs them, now in its own process, with paths resolved from the assert file's directory.

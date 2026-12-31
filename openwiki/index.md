@@ -24,6 +24,7 @@ okf_version: "0.2"
 - [Scenario language, faults and assertions](interfaces/scenario-language.md)
 - [A scenario run](workflows/scenario-run.md)
 - [Trace to regression test](workflows/from-trace.md)
+- [API diff](workflows/api-diff.md)
 - [Models, prompts and guardrails](workflows/ai-flows.md)
 - [Access and safety](security/access-and-safety.md)
 - [Deployment, release and rollback](operations/deployment.md)

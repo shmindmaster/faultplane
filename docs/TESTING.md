@@ -5,7 +5,7 @@ docker compose run --build --rm test
 docker compose run --rm typecheck
 ```
 
-Vitest covers the runner, HTTP, MCP, matchers, traces, and the CLI.
+Vitest covers the runner, HTTP, MCP, matchers, traces, API diff, and the CLI.
 `npm test` builds first, so a type error fails the suite.
 
 CI runs that image on Ubuntu. A separate job runs `action.yml` on the

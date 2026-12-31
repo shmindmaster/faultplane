@@ -21,6 +21,7 @@ below.
 
 ## Later
 
+- Fetching a vendor OpenAPI file, or opening a pull request, from `api-diff`. The command compares two local files.
 - More systems than Zendesk, Slack, Linear and generic HTTP. Each one is real
   work: a state model, an idempotency story and webhooks. Candidates in order of
   how often they come up: Jira, Stripe, HubSpot, Notion.

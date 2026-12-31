@@ -18,3 +18,6 @@ on purpose.
 The bundled demo runs three scenarios against a naive support agent and a
 careful one. The naive agent double-replies, double-refunds, and leaks an
 email and a phone into Slack. The careful agent passes.
+
+`faultplane api-diff` compares two local OpenAPI 3 files and lists changes that
+break a caller. It does not fetch a vendor document.

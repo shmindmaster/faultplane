@@ -32,5 +32,6 @@ flowchart LR
 | [assertions.ts](../../src/assertions.ts), [matchers.ts](../../src/matchers.ts), [pii.ts](../../src/pii.ts) | verdicts and redaction | [matchers.test.ts](../../test/matchers.test.ts) |
 | [report.ts](../../src/report.ts) | terminal, JUnit, Markdown | [runner.test.ts](../../test/runner.test.ts), [color.test.ts](../../test/color.test.ts) |
 | [trace.ts](../../src/trace.ts) | production trace to scenario | [trace.test.ts](../../test/trace.test.ts) |
+| [api-diff.ts](../../src/api-diff.ts) | local OpenAPI 3 caller-breaking diff | [api-diff.test.ts](../../test/api-diff.test.ts) |
 
 Each backend exposes `Operation` objects (stable id, write flag, optional MCP tool) and HTTP routes that map onto them. Both transports call `World.dispatch`, so one fault rule covers HTTP and MCP.
