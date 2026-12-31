@@ -338,6 +338,70 @@ describe("api-diff", () => {
     expect(apiDiffExitCode(changed)).toBe(1);
   });
 
+  describe("nothing is skipped silently", () => {
+    const get = (schema: unknown) => ({ get: { responses: { "200": { description: "ok", content: { "application/json": { schema } } } } } });
+    const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
+    const obj = (properties: Record<string, unknown>) => ({ type: "object", properties });
+
+    it("sees a change behind a reference inside anyOf, in every operation that uses it", () => {
+      const doc = (type: string, description: string) =>
+        writeSpec(spec({ "/a": get({ anyOf: [ref("Pet")] }), "/b": get({ anyOf: [ref("Pet")] }) }, { Pet: { description, ...obj({ title: { type } }) } }));
+      const changed = diffOpenApi(doc("string", "a"), doc("integer", "a"));
+      expect(changed.notChecked.map((n) => n.operation).sort()).toEqual(["GET /a", "GET /b"]);
+      expect(apiDiffExitCode(diffOpenApi(doc("string", "a"), doc("string", "other words")))).toBe(0);
+    });
+
+    it("finishes on a 3.1 cycle whose reference has keys beside it, and still sees its change", () => {
+      const doc = (type: string) =>
+        writeSpec({ ...spec({ "/a": get(ref("Node")) }, { Node: obj({ next: { ...ref("Node"), description: "the next one" }, name: { type } }) }), openapi: "3.1.0" });
+      expect(apiDiffExitCode(diffOpenApi(doc("string"), doc("string")))).toBe(0);
+      expect(diffOpenApi(doc("string"), doc("integer")).breaking.map((c) => c.kind)).toEqual(["type_changed"]);
+    });
+
+    it("keeps both the target's fields and the ones beside a 3.1 reference", () => {
+      const doc = (base: Record<string, unknown>) =>
+        writeSpec({ ...spec({ "/a": get({ ...ref("Base"), properties: { extra: { type: "string" } } }) }, { Base: obj(base) }), openapi: "3.1.0" });
+      const result = diffOpenApi(doc({ id: { type: "string" } }), doc({}));
+      expect(result.breaking.map((c) => c.field)).toEqual(["200.body.id"]);
+    });
+
+    it("survives a schema that includes itself through allOf", () => {
+      const file = writeSpec(spec({ "/a": get(ref("Loop")) }, { Loop: { allOf: [ref("Loop"), obj({ id: { type: "string" } })] } }));
+      expect(apiDiffExitCode(diffOpenApi(file, file))).toBe(0);
+    });
+
+    it("reports a remote reference that changed in a parameter, response, path or allOf", () => {
+      const doc = (v: string) => {
+        const remote = { $ref: `https://api.example.com/${v}.json` };
+        return writeSpec(
+          spec({
+            "/param": { get: { parameters: [remote], responses: {} } },
+            "/response": { get: { responses: { "200": remote } } },
+            "/path": remote,
+            "/allof": get({ allOf: [remote, obj({ id: { type: "string" } })] }),
+          }),
+        );
+      };
+      const v1 = doc("v1");
+      expect(apiDiffExitCode(diffOpenApi(v1, v1))).toBe(0);
+      const text = diffOpenApi(v1, doc("v2")).notChecked.map((n) => `${n.operation ?? ""} ${n.location}`).join("\n");
+      for (const where of ["/param", "/response", "/path", "/allof"]) expect(text).toContain(where);
+    });
+
+    it("reads references of an allOf part from the file that part is in", () => {
+      const doc = (type: string) => {
+        const dir = mkdtempSync(join(tmpdir(), "faultplane-api-diff-"));
+        writeFileSync(join(dir, "parts.json"), JSON.stringify({ openapi: "3.0.3", components: { schemas: { Part: obj({ size: ref("Size") }), Size: { type } } } }));
+        const main = join(dir, "spec.json");
+        writeFileSync(main, JSON.stringify(spec({ "/a": get({ allOf: [{ $ref: "parts.json#/components/schemas/Part" }] }) }, { Size: { type: "boolean" } })));
+        return main;
+      };
+      expect(diffOpenApi(doc("string"), doc("integer")).breaking.map((c) => c.detail)).toEqual([
+        "response field 200.body.size type changed from string to integer",
+      ]);
+    });
+  });
+
   it("exits 0 when every readable fixture is compared with itself", () => {
     const dir = join(root, "test", "fixtures", "api-diff");
     for (const name of readdirSync(dir)) {

@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, extname, resolve } from "node:path";
+import { dirname, extname, relative, resolve } from "node:path";
 import { parse } from "yaml";
 import { loadScenarios, type LoadedScenario } from "./scenario.js";
 import { isPlainObject } from "./util.js";
@@ -29,6 +29,9 @@ const LIMIT_KEYS = [
   "maxContains",
   "dependentRequired",
 ] as const;
+
+/** Where mergeAllOf keeps the remote parts it could not read. */
+const REMOTE_PART = "x-faultplane-remote-part";
 
 export class ApiDiffError extends Error {
   constructor(message: string) {
@@ -94,6 +97,7 @@ interface ResponseView {
   code: string;
   schema?: Held;
   content?: unknown;
+  file?: string;
 }
 
 interface OperationView {
@@ -103,9 +107,12 @@ interface OperationView {
   path: string;
   operationId?: string;
   parameters: ParamView[];
-  requestBody?: { required: boolean; schema?: Held; content?: unknown };
+  requestBody?: { required: boolean; schema?: Held; content?: unknown; file?: string };
   success: ResponseView[];
   callbacks?: unknown;
+  file: string;
+  /** Parts behind a remote $ref, as "where: ref". */
+  unread: string[];
 }
 
 interface DiffCtx {
@@ -115,6 +122,8 @@ interface DiffCtx {
   notChecked: NotChecked[];
   compared: Set<string>;
   visiting: Set<string>;
+  /** Pairs already found the same or different, for the whole run. */
+  settled: Map<string, boolean>;
 }
 
 type TypeInfo = { any: true } | { any: false; types: Set<string> };
@@ -172,7 +181,7 @@ function isRemoteRef(ref: string): boolean {
 }
 
 function isOas31(doc: Record<string, unknown>): boolean {
-  return String(doc.openapi).startsWith("3.1");
+  return !String(doc.openapi).startsWith("3.0");
 }
 
 function inlineId(file: string, node: object): string {
@@ -219,6 +228,60 @@ function sortValue(value: unknown): unknown {
   return out;
 }
 
+/** Texts and samples that change nothing for a caller. */
+const ANNOTATIONS = new Set(["description", "title", "summary", "example", "examples", "externalDocs", "deprecated"]);
+
+/**
+ * True when both nodes mean the same after following every local $ref. A plain text
+ * comparison would call two references equal while the schemas behind them differ.
+ */
+function same(ctx: DiffCtx, left: Held, right: Held): boolean {
+  const assumed = new Set<string>();
+  const equal = sameNode(ctx, left, right, assumed, false);
+  // Pairs assumed equal on the way hold only if nothing below them differed.
+  if (equal) for (const pair of assumed) ctx.settled.set(pair, true);
+  return equal;
+}
+
+function sameNode(ctx: DiffCtx, left: Held, right: Held, assumed: Set<string>, named: boolean): boolean {
+  const { store, settled } = ctx;
+  const a = follow(store, left, new Set());
+  const b = follow(store, right, new Set());
+  if (a.remote || b.remote) return a.remote === b.remote;
+  const x = a.held.node;
+  const y = b.held.node;
+  if (x === null || y === null || typeof x !== "object" || typeof y !== "object") return x === y;
+  const pair = `${a.held.id}|${b.held.id}|${named}`;
+  const known = settled.get(pair);
+  if (known !== undefined) return known;
+  if (assumed.has(pair)) return true;
+  assumed.add(pair);
+  const child = (v: unknown, w: unknown, names: boolean) => sameNode(ctx, hold(a.held.file, v), hold(b.held.file, w), assumed, names);
+  const equal = sameParts(x, y, named, child);
+  if (!equal) settled.set(pair, false);
+  return equal;
+}
+
+function sameParts(x: object, y: object, named: boolean, child: (v: unknown, w: unknown, names: boolean) => boolean): boolean {
+  if (Array.isArray(x) || Array.isArray(y)) {
+    return Array.isArray(x) && Array.isArray(y) && x.length === y.length && x.every((v, i) => child(v, y[i], false));
+  }
+  const l = x as Record<string, unknown>;
+  const m = y as Record<string, unknown>;
+  // Inside "properties" a key is a field name, so "title" there is a real field.
+  const counts = (key: string) => named || !(ANNOTATIONS.has(key) || key.startsWith("x-"));
+  const keys = new Set([...Object.keys(l), ...Object.keys(m)].filter(counts));
+  for (const key of keys) {
+    if (l[key] === undefined || m[key] === undefined) {
+      if (l[key] !== m[key]) return false;
+    } else if (!child(l[key], m[key], !named && key === "properties")) return false;
+  }
+  return true;
+}
+
+/** Each reference with keys beside it is combined once, so a cycle through it is recognised. */
+const combined = new WeakMap<object, Held>();
+
 function follow(
   store: Store,
   held: Held,
@@ -244,9 +307,15 @@ function follow(
     if (target === undefined) failRead(current.file, `unresolved $ref ${ref}`);
     if (seen.has(key)) return { held: hold(loaded.file, target, normalized), cycle: true };
     seen.add(key);
+    const origin: object = current.node;
     const siblings = isOas31(loaded.doc) ? withoutRef(current.node) : undefined;
     if (siblings && Object.keys(siblings).length && isPlainObject(target)) {
-      current = hold(loaded.file, { ...target, ...siblings });
+      const known = combined.get(origin);
+      // Read as "the target and also these keys", so neither replaces the other.
+      const extra = rebase(siblings, current.file, loaded.file) as Record<string, unknown>;
+      const plain = Object.keys(extra).every((k) => ANNOTATIONS.has(k) || k.startsWith("x-"));
+      current = known ?? hold(loaded.file, plain && typeof target.$ref !== "string" ? { ...target, ...extra } : { allOf: [{ $ref: `#${normalized}` }, extra] });
+      combined.set(origin, current);
     } else if (siblings && Object.keys(siblings).length) {
       current = hold(loaded.file, siblings);
     } else {
@@ -261,6 +330,26 @@ function withoutRef(node: Record<string, unknown>): Record<string, unknown> {
   return siblings;
 }
 
+const rebased = new WeakMap<object, Map<string, unknown>>();
+
+/** Copies a node for use in another file, with its local references pointing back to its own. */
+function rebase(node: unknown, from: string, to: string): unknown {
+  if (from === to || node === null || typeof node !== "object") return node;
+  const key = `${from}|${to}`;
+  const known = rebased.get(node)?.get(key);
+  if (known) return known;
+  const move = (k: string, v: unknown): unknown => {
+    if (k !== "$ref" || typeof v !== "string" || isRemoteRef(v)) return rebase(v, from, to);
+    const [file, pointer] = v.split("#", 2);
+    const target = file ? resolve(dirname(from), file) : from;
+    return `${relative(dirname(to), target).replaceAll("\\", "/")}${pointer === undefined ? "" : `#${pointer}`}`;
+  };
+  const copy = Array.isArray(node) ? node.map((v) => rebase(v, from, to)) : Object.fromEntries(Object.entries(node).map(([k, v]) => [k, move(k, v)]));
+  if (!rebased.has(node)) rebased.set(node, new Map());
+  rebased.get(node)!.set(key, copy);
+  return copy;
+}
+
 function resolveHeld(store: Store, file: string, node: unknown): Held {
   return hold(file, node);
 }
@@ -271,9 +360,11 @@ function resolveObject(store: Store, file: string, node: unknown): { file: strin
   return { file: followed.held.file, node: followed.held.node };
 }
 
-function mergeAllOf(store: Store, held: Held): Held {
+function mergeAllOf(store: Store, held: Held, active: Set<string> = new Set()): Held {
   const followed = follow(store, held, new Set());
   if (followed.remote || followed.cycle || !isPlainObject(followed.held.node) || !Array.isArray(followed.held.node.allOf)) return followed.held;
+  if (active.has(followed.held.id)) return hold(followed.held.file, {});
+  const within = new Set(active).add(followed.held.id);
   const schema = followed.held.node;
   const allOf = followed.held.node.allOf;
   const merged: Record<string, unknown> = { ...schema };
@@ -281,17 +372,20 @@ function mergeAllOf(store: Store, held: Held): Held {
   const props: Record<string, unknown> = isPlainObject(merged.properties) ? { ...(merged.properties as Record<string, unknown>) } : {};
   const required = new Set(Array.isArray(merged.required) ? merged.required.map(String) : []);
   for (const part of allOf) {
-    const partHeld = mergeAllOf(store, hold(followed.held.file, part));
-    const resolved = follow(store, partHeld, new Set());
-    if (resolved.remote || resolved.cycle || !isPlainObject(resolved.held.node)) continue;
-    const piece = resolved.held.node;
+    const partHeld = mergeAllOf(store, hold(followed.held.file, part), within);
+    if (!isPlainObject(partHeld.node)) continue;
+    if (typeof partHeld.node.$ref === "string") {
+      merged[REMOTE_PART] = [...((merged[REMOTE_PART] as string[] | undefined) ?? []), partHeld.node.$ref];
+      continue;
+    }
+    const piece = rebase(partHeld.node, partHeld.file, followed.held.file) as Record<string, unknown>;
     if (piece.type && !merged.type) merged.type = piece.type;
     if (piece.nullable) merged.nullable = true;
     if (Array.isArray(piece.enum) && !merged.enum) merged.enum = piece.enum;
     if (piece.items && !merged.items) merged.items = piece.items;
     if (isPlainObject(piece.properties)) Object.assign(props, piece.properties);
     if (Array.isArray(piece.required)) for (const r of piece.required) required.add(String(r));
-    for (const key of [...UNSUPPORTED_SCHEMA, ...LIMIT_KEYS]) {
+    for (const key of [...UNSUPPORTED_SCHEMA, ...LIMIT_KEYS, REMOTE_PART]) {
       if (piece[key] !== undefined && merged[key] === undefined) merged[key] = piece[key];
     }
   }
@@ -382,10 +476,11 @@ function schemaHeld(store: Store, file: string, schema: unknown): Held | undefin
   return resolveHeld(store, file, schema);
 }
 
-function readParameters(store: Store, file: string, params: unknown, into: ParamView[]): void {
+function readParameters(store: Store, file: string, params: unknown, into: ParamView[], unread: string[]): void {
   if (!Array.isArray(params)) return;
   for (const raw of params) {
     const resolved = resolveObject(store, file, raw);
+    if (resolved.remote) unread.push(`parameters: ${resolved.remote}`);
     if (resolved.remote || !isPlainObject(resolved.node) || typeof resolved.node.name !== "string" || typeof resolved.node.in !== "string") continue;
     const schemaNode = resolved.node.schema ?? (resolved.node.content ? jsonContent(resolved.node.content) : { type: resolved.node.type, enum: resolved.node.enum, items: resolved.node.items });
     const view: ParamView = {
@@ -400,24 +495,27 @@ function readParameters(store: Store, file: string, params: unknown, into: Param
   }
 }
 
-function readOperations(store: Store, loaded: LoadedDoc): Map<string, OperationView> {
+function readOperations(store: Store, loaded: LoadedDoc, unreadPaths: string[]): Map<string, OperationView> {
   const ops = new Map<string, OperationView>();
   const paths = loaded.doc.paths;
   if (paths !== undefined && !isPlainObject(paths)) failRead(loaded.file, "paths must be an object");
   if (!isPlainObject(paths)) return ops;
   for (const [path, itemRaw] of Object.entries(paths)) {
     const itemResolved = resolveObject(store, loaded.file, itemRaw);
+    if (itemResolved.remote) unreadPaths.push(`${path}: ${itemResolved.remote}`);
     if (itemResolved.remote || !isPlainObject(itemResolved.node)) continue;
     const item = itemResolved.node;
     for (const method of METHODS) {
       const opRaw = item[method];
       if (opRaw === undefined) continue;
       const opResolved = resolveObject(store, itemResolved.file, opRaw);
+      if (opResolved.remote) unreadPaths.push(`${method.toUpperCase()} ${path}: ${opResolved.remote}`);
       if (opResolved.remote || !isPlainObject(opResolved.node)) continue;
       const op = opResolved.node;
       const parameters: ParamView[] = [];
-      readParameters(store, itemResolved.file, item.parameters, parameters);
-      readParameters(store, opResolved.file, op.parameters, parameters);
+      const unread: string[] = [];
+      readParameters(store, itemResolved.file, item.parameters, parameters, unread);
+      readParameters(store, opResolved.file, op.parameters, parameters, unread);
       let requestBody: OperationView["requestBody"];
       if (op.requestBody !== undefined) {
         const bodyResolved = resolveObject(store, opResolved.file, op.requestBody);
@@ -427,8 +525,10 @@ function readOperations(store: Store, loaded: LoadedDoc): Map<string, OperationV
             required: bodyResolved.node.required === true,
             schema: schema !== undefined ? schemaHeld(store, bodyResolved.file, schema) : undefined,
             content: bodyResolved.node.content,
+            file: bodyResolved.file,
           };
         } else {
+          if (bodyResolved.remote) unread.push(`requestBody: ${bodyResolved.remote}`);
           requestBody = { required: false, content: undefined };
         }
       }
@@ -436,6 +536,7 @@ function readOperations(store: Store, loaded: LoadedDoc): Map<string, OperationV
       if (isPlainObject(op.responses)) {
         for (const code of successCodes(op.responses)) {
           const respResolved = resolveObject(store, opResolved.file, op.responses[code]);
+          if (respResolved.remote) unread.push(`responses.${code}: ${respResolved.remote}`);
           if (respResolved.remote || !isPlainObject(respResolved.node)) {
             success.push({ code });
             continue;
@@ -445,6 +546,7 @@ function readOperations(store: Store, loaded: LoadedDoc): Map<string, OperationV
             code,
             schema: schema !== undefined ? schemaHeld(store, respResolved.file, schema) : undefined,
             content: respResolved.node.content,
+            file: respResolved.file,
           });
         }
       }
@@ -459,40 +561,46 @@ function readOperations(store: Store, loaded: LoadedDoc): Map<string, OperationV
         requestBody,
         success,
         callbacks: op.callbacks,
+        file: opResolved.file,
+        unread,
       });
     }
   }
   return ops;
 }
 
-function compareUncheckedKeywords(ctx: DiffCtx, path: string, oldSchema: unknown, newSchema: unknown): void {
-  const oldObj = isPlainObject(oldSchema) ? oldSchema : {};
-  const newObj = isPlainObject(newSchema) ? newSchema : {};
+function compareUncheckedKeywords(ctx: DiffCtx, path: string, oldHeld: Held, newHeld: Held): void {
+  const oldObj = isPlainObject(oldHeld.node) ? oldHeld.node : {};
+  const newObj = isPlainObject(newHeld.node) ? newHeld.node : {};
+  const differs = (left: unknown, right: unknown) => !same(ctx, hold(oldHeld.file, left), hold(newHeld.file, right));
+  if (stable(oldObj[REMOTE_PART]) !== stable(newObj[REMOTE_PART])) {
+    note(ctx, { operation: ctx.operation, location: path, reason: `remote $ref in allOf of ${path} not checked` });
+  }
   for (const key of UNSUPPORTED_SCHEMA) {
     const left = oldObj[key];
     const right = newObj[key];
     if (left === undefined && right === undefined) continue;
-    if (stable(left) !== stable(right)) {
+    if (differs(left, right)) {
       note(ctx, { operation: ctx.operation, location: `${path}.${key}`, reason: `unsupported construct ${key}` });
     }
   }
   for (const key of LIMIT_KEYS) {
     const left = normalizeLimit(key, oldObj[key]);
     const right = normalizeLimit(key, newObj[key]);
-    if (stable(left) !== stable(right)) {
+    if (differs(left, right)) {
       note(ctx, { operation: ctx.operation, location: `${path}.${key}`, reason: `${key} changed and is not checked` });
     }
   }
 }
 
-function compareContent(ctx: DiffCtx, location: string, oldContent: unknown, newContent: unknown): void {
+function compareContent(ctx: DiffCtx, location: string, oldContent: unknown, newContent: unknown, oldFile: string, newFile: string): void {
   const oldTypes = isPlainObject(oldContent) ? Object.keys(oldContent).sort() : [];
   const newTypes = isPlainObject(newContent) ? Object.keys(newContent).sort() : [];
   if (!oldTypes.length && !newTypes.length) return;
   const oldJson = oldTypes.some((t) => t === "application/json" || t.startsWith("application/json;"));
   const newJson = newTypes.some((t) => t === "application/json" || t.startsWith("application/json;"));
   if (oldJson && newJson) return;
-  if (stable(oldContent) !== stable(newContent)) {
+  if (!same(ctx, hold(oldFile, oldContent), hold(newFile, newContent))) {
     note(ctx, { operation: ctx.operation, location, reason: `content type ${(newTypes.length ? newTypes : oldTypes).join(", ")} is not checked` });
   }
 }
@@ -523,7 +631,7 @@ function compareSchema(ctx: DiffCtx, oldHeld: Held | undefined, newHeld: Held | 
   if (ctx.visiting.has(pair) || ctx.compared.has(pair)) return;
   ctx.visiting.add(pair);
 
-  compareUncheckedKeywords(ctx, path || "(schema)", oldMerged.node, newMerged.node);
+  compareUncheckedKeywords(ctx, path || "(schema)", oldMerged, newMerged);
 
   const oldType = typeInfo(oldMerged.node);
   const newType = typeInfo(newMerged.node);
@@ -632,13 +740,18 @@ function compareParameters(ctx: DiffCtx, oldOp: OperationView, newOp: OperationV
 function compareOperations(ctx: DiffCtx, oldOp: OperationView, newOp: OperationView): void {
   ctx.compared = new Set();
   ctx.visiting = new Set();
-  if (stable(oldOp.callbacks) !== stable(newOp.callbacks) && (oldOp.callbacks !== undefined || newOp.callbacks !== undefined)) {
+  const unreadBefore = new Set(oldOp.unread);
+  const unreadAfter = new Set(newOp.unread);
+  const unreadChanged = [...oldOp.unread.filter((u) => !unreadAfter.has(u)), ...newOp.unread.filter((u) => !unreadBefore.has(u))];
+  for (const item of unreadChanged) note(ctx, { operation: ctx.operation, location: item, reason: `remote $ref not checked: ${item}` });
+  const unreadable = (where: string) => [...oldOp.unread, ...newOp.unread].some((u) => u.startsWith(`${where}: `));
+  if (!same(ctx, hold(oldOp.file, oldOp.callbacks), hold(newOp.file, newOp.callbacks))) {
     note(ctx, { operation: ctx.operation, location: `${ctx.operation}.callbacks`, reason: "unsupported construct callbacks" });
   }
   compareParameters(ctx, oldOp, newOp);
-  compareContent(ctx, `${ctx.operation}.requestBody`, oldOp.requestBody?.content, newOp.requestBody?.content);
-  const oldBody = oldOp.requestBody;
-  const newBody = newOp.requestBody;
+  const oldBody = unreadable("requestBody") ? undefined : oldOp.requestBody;
+  const newBody = unreadable("requestBody") ? undefined : newOp.requestBody;
+  compareContent(ctx, `${ctx.operation}.requestBody`, oldBody?.content, newBody?.content, oldBody?.file ?? oldOp.file, newBody?.file ?? newOp.file);
   if (oldBody?.schema && !newBody?.schema) {
     ctx.breaking.push(change("request_field_removed", ctx.operation, "request field body removed", "body"));
   } else if (!oldBody && newBody?.required) {
@@ -654,11 +767,12 @@ function compareOperations(ctx: DiffCtx, oldOp: OperationView, newOp: OperationV
   for (const oldResp of oldOp.success) {
     const next = newSuccess.get(oldResp.code);
     const loc = `${oldResp.code}.body`;
+    if (unreadable(`responses.${oldResp.code}`) && next) continue;
     if (!next) {
       ctx.breaking.push(change("success_response_field_removed", ctx.operation, `success response field ${loc} removed`, loc));
       continue;
     }
-    compareContent(ctx, `${ctx.operation}.responses.${oldResp.code}`, oldResp.content, next.content);
+    compareContent(ctx, `${ctx.operation}.responses.${oldResp.code}`, oldResp.content, next.content, oldResp.file ?? oldOp.file, next.file ?? newOp.file);
     if (oldResp.schema && !next.schema) ctx.breaking.push(change("success_response_field_removed", ctx.operation, `success response field ${loc} removed`, loc));
     else if (oldResp.schema && next.schema) compareSchema(ctx, oldResp.schema, next.schema, loc, "response");
   }
@@ -697,13 +811,18 @@ export function diffOpenApi(oldFile: string, newFile: string, scenariosDir?: str
   const oldDoc = loadOpenApiFile(oldFile);
   const newDoc = loadOpenApiFile(newFile);
   const store: Store = { docs: new Map([[oldDoc.file, oldDoc], [newDoc.file, newDoc]]) };
-  const oldOps = readOperations(store, oldDoc);
-  const newOps = readOperations(store, newDoc);
+  const unreadBefore: string[] = [];
+  const unreadAfter: string[] = [];
+  const oldOps = readOperations(store, oldDoc, unreadBefore);
+  const newOps = readOperations(store, newDoc, unreadAfter);
   const breaking: ApiChange[] = [];
   const notChecked: NotChecked[] = [];
-  const ctx: DiffCtx = { store, operation: "", breaking, notChecked, compared: new Set(), visiting: new Set() };
+  const ctx: DiffCtx = { store, operation: "", breaking, notChecked, compared: new Set(), visiting: new Set(), settled: new Map() };
 
-  if (stable(oldDoc.doc.webhooks) !== stable(newDoc.doc.webhooks) && (oldDoc.doc.webhooks !== undefined || newDoc.doc.webhooks !== undefined)) {
+  for (const item of [...unreadBefore.filter((u) => !unreadAfter.includes(u)), ...unreadAfter.filter((u) => !unreadBefore.includes(u))]) {
+    note(ctx, { location: item, reason: `remote $ref not checked: ${item}` });
+  }
+  if (!same(ctx, hold(oldDoc.file, oldDoc.doc.webhooks), hold(newDoc.file, newDoc.doc.webhooks))) {
     note(ctx, { location: "webhooks", reason: "unsupported construct webhooks" });
   }
 
