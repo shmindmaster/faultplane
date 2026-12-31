@@ -22,9 +22,9 @@ Use the area and test links together. Categories follow path names. Fingerprints
 
 | Area | Files | Entry points | Fingerprint |
 |---|---:|---|---|
-| Documentation | 6 | [`ROADMAP.md`](../ROADMAP.md) · [`SECURITY.md`](../SECURITY.md) · [`CHANGELOG.md`](../CHANGELOG.md) · [`GOVERNANCE.md`](../GOVERNANCE.md) · [`CONTRIBUTING.md`](../CONTRIBUTING.md) | `ff008dc64d193855` |
+| Documentation | 6 | [`ROADMAP.md`](../ROADMAP.md) · [`SECURITY.md`](../SECURITY.md) · [`CHANGELOG.md`](../CHANGELOG.md) · [`GOVERNANCE.md`](../GOVERNANCE.md) · [`CONTRIBUTING.md`](../CONTRIBUTING.md) | `affe92586ab89f90` |
 | Implementation | 1 | [`vitest.config.ts`](../vitest.config.ts) | `35a7a1a53ebc94e5` |
-| Project files | 5 | [`README.md`](../README.md) · [`package.json`](../package.json) · [`pyproject.toml`](../pyproject.toml) · [`AGENTS.md`](../AGENTS.md) · [`CLAUDE.md`](../CLAUDE.md) | `d67ba2215d0307d6` |
+| Project files | 5 | [`README.md`](../README.md) · [`package.json`](../package.json) · [`pyproject.toml`](../pyproject.toml) · [`AGENTS.md`](../AGENTS.md) · [`CLAUDE.md`](../CLAUDE.md) | `138003fc3f57acb9` |
 
 ## demo
 
@@ -36,7 +36,7 @@ Use the area and test links together. Categories follow path names. Fingerprints
 
 | Area | Files | Entry points | Fingerprint |
 |---|---:|---|---|
-| Documentation | 18 | [`docs/API.md`](../docs/API.md) · [`docs/DATA.md`](../docs/DATA.md) · [`docs/naming.md`](../docs/naming.md) · [`docs/PRODUCT.md`](../docs/PRODUCT.md) · [`docs/TESTING.md`](../docs/TESTING.md) | `1185dd0589a4c8c0` |
+| Documentation | 18 | [`docs/API.md`](../docs/API.md) · [`docs/DATA.md`](../docs/DATA.md) · [`docs/naming.md`](../docs/naming.md) · [`docs/PRODUCT.md`](../docs/PRODUCT.md) · [`docs/TESTING.md`](../docs/TESTING.md) | `263e58bec2213b1c` |
 | Operations | 2 | [`docs/DEPLOYMENT.md`](../docs/DEPLOYMENT.md) · [`docs/runbooks/ci-scenario-failure.md`](../docs/runbooks/ci-scenario-failure.md) | `e2189a1343457a22` |
 | Project files | 6 | [`docs/README.md`](../docs/README.md) · [`docs/product/README.md`](../docs/product/README.md) · [`docs/runbooks/README.md`](../docs/runbooks/README.md) · [`docs/development/README.md`](../docs/development/README.md) · [`docs/architecture/README.md`](../docs/architecture/README.md) | `13898bcdd3f82d26` |
 
@@ -117,14 +117,14 @@ Use the area and test links together. Categories follow path names. Fingerprints
 
 | Area | Files | Entry points | Fingerprint |
 |---|---:|---|---|
-| Implementation | 23 | [`src/index.ts`](../src/index.ts) · [`src/server.ts`](../src/server.ts) · [`src/backends/index.ts`](../src/backends/index.ts) · [`src/cli.ts`](../src/cli.ts) · [`src/mcp.ts`](../src/mcp.ts) | `33cefec86b636116` |
-| Project files | 1 | [`src/AGENTS.md`](../src/AGENTS.md) | `daaa76e1cc44def6` |
+| Implementation | 24 | [`src/index.ts`](../src/index.ts) · [`src/server.ts`](../src/server.ts) · [`src/backends/index.ts`](../src/backends/index.ts) · [`src/cli.ts`](../src/cli.ts) · [`src/mcp.ts`](../src/mcp.ts) | `f8d4a4a4430a0773` |
+| Project files | 1 | [`src/AGENTS.md`](../src/AGENTS.md) | `cc6a18522b77f60a` |
 
 ## test
 
 | Area | Files | Entry points | Fingerprint |
 |---|---:|---|---|
-| Tests | 9 | [`test/cli.test.ts`](../test/cli.test.ts) · [`test/mcp.test.ts`](../test/mcp.test.ts) · [`test/http.test.ts`](../test/http.test.ts) · [`test/color.test.ts`](../test/color.test.ts) · [`test/trace.test.ts`](../test/trace.test.ts) | `9da8352f26ba2c79` |
+| Tests | 10 | [`test/cli.test.ts`](../test/cli.test.ts) · [`test/mcp.test.ts`](../test/mcp.test.ts) · [`test/http.test.ts`](../test/http.test.ts) · [`test/color.test.ts`](../test/color.test.ts) · [`test/trace.test.ts`](../test/trace.test.ts) | `d8474bf93e3d85b7` |
 
 ## Maintenance
 
