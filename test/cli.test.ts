@@ -17,6 +17,7 @@ describe("cli", () => {
   it("prints version and help", () => {
     expect(cli(["--version"]).stdout.trim()).toMatch(/^\d+\.\d+\.\d+$/);
     expect(cli(["--help"]).stdout).toContain("faultplane run");
+    expect(cli(["--help"]).stdout).toContain("faultplane api-diff");
     expect(cli(["bogus"]).status).toBe(2);
   });
 

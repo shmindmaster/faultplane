@@ -1,0 +1,12 @@
+name: create a note
+seed:
+  generic:
+    routes:
+      - { method: POST, path: /notes, response: { id: n1, title: hello, owner: tester } }
+    tools:
+      - { name: createNote, response: { id: n1 } }
+turns:
+  - text: write a note
+assert:
+  - calls: createNote
+    min: 1

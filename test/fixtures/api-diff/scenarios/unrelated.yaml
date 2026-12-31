@@ -1,0 +1,10 @@
+name: list orders
+seed:
+  generic:
+    collections:
+      orders: [{ id: ord_1, amount: 3 }]
+turns:
+  - text: list orders
+assert:
+  - calls: generic_list
+    min: 0
