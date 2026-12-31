@@ -12,5 +12,6 @@ read and to write. The full operation tables are in `API.md`.
 | MCP | One server for every backend. Tool names match the HTTP operations. |
 | GitHub Action | `action.yml` runs scenarios and fails the job when assertions fail. |
 | Traces | `from-trace` turns an OpenAI, Anthropic, or OTLP transcript into a scenario. |
+| API diff | `api-diff` compares two local OpenAPI 3 files. It does not fetch a vendor document or open a pull request. |
 
 There is no call to the real Zendesk, Slack, or Linear APIs.

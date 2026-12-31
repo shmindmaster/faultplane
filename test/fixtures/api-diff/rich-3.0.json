@@ -1,0 +1,172 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "Rich", "version": "1.0.0" },
+  "servers": [{ "url": "/v1" }],
+  "security": [{ "ApiKey": [] }],
+  "paths": {
+    "/items/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string" },
+          "style": "simple"
+        }
+      ],
+      "get": {
+        "operationId": "getItem",
+        "security": [{ "ApiKey": [] }],
+        "parameters": [
+          {
+            "name": "ID",
+            "in": "query",
+            "schema": { "type": "string", "maxLength": 20 },
+            "style": "form",
+            "explode": true,
+            "allowReserved": false
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "X-Trace",
+            "in": "header",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "content": {
+              "application/json": { "schema": { "type": "object", "properties": { "q": { "type": "string" } } } },
+              "text/plain": { "schema": { "type": "string" } }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ok",
+            "headers": {
+              "X-Rate": { "schema": { "type": "integer" } },
+              "x-id": { "schema": { "type": "string" } }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Item" }
+              },
+              "text/event-stream": {
+                "schema": { "type": "string" }
+              }
+            }
+          },
+          "400": {
+            "description": "bad",
+            "content": {
+              "application/json": {
+                "schema": { "type": "object", "properties": { "error": { "type": "string" } } }
+              }
+            }
+          },
+          "default": {
+            "description": "other",
+            "content": {
+              "application/json": {
+                "schema": { "type": "object", "properties": { "message": { "type": "string" } } }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "putItem",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  { "$ref": "#/components/schemas/Base" },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "extra": { "type": "string", "const": "a" },
+                      "ro": { "type": "string", "readOnly": true },
+                      "meta": {
+                        "allOf": [
+                          { "properties": { "id": { "type": "string" } } },
+                          { "properties": { "id": { "description": "from the second part" } } }
+                        ]
+                      },
+                      "choice": { "anyOf": [{ "type": "string" }, { "type": "integer" }] }
+                    }
+                  }
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": { "type": "object", "properties": { "file": { "type": "string" } } }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string", "readOnly": true },
+                    "secret": { "type": "string", "writeOnly": true }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/only-default": {
+      "get": {
+        "responses": {
+          "default": {
+            "description": "fallback",
+            "content": {
+              "application/json": {
+                "schema": { "type": "object", "required": ["ok"], "properties": { "ok": { "type": "boolean" } } }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ApiKey": { "type": "apiKey", "in": "header", "name": "X-Key" }
+    },
+    "schemas": {
+      "Base": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string", "dependentRequired": { "title": ["id"] } }
+        }
+      },
+      "Item": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string" },
+          "tags": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "Unused": {
+        "type": "object",
+        "properties": { "note": { "type": "string" } }
+      }
+    }
+  }
+}

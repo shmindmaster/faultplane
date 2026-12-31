@@ -18,11 +18,12 @@ tags: [api, cli]
 | `mcp` | Same tools as an MCP server over stdio. `--scenario`, `--record` |
 | `report` | Read a running `up` server; `--url`, `--assert`, `--json`. `script` assertions run in this process |
 | `from-trace` | See [from-trace](../workflows/from-trace.md). `-o`, `--name`, `--no-redact` |
+| `api-diff` | See [API diff](../workflows/api-diff.md). `<old-openapi> <new-openapi>`, `--scenarios`, `--json` |
 | `validate` | Schema check without running |
 | `demo` | Naive agent must fail, careful agent must pass ([demo](../../demo/scenarios/refund-duplicate-webhook.yaml)) |
 | `init [dir]` | Starter scenario, config and agent |
 
-Exit codes: 0 passed, 1 a scenario or assertion failed, 2 usage or config error.
+Exit codes: 0 passed, 1 a scenario or assertion failed or `api-diff` found a breaking change or a construct that differed and was not checked, 2 usage or config error.
 
 ## Config file
 

@@ -4,6 +4,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { agentEnv } from "./agent.js";
+import { ApiDiffError, apiDiffExitCode, diffOpenApi, formatApiDiff, type ApiDiffResult } from "./api-diff.js";
 import { evaluateAssertions } from "./assertions.js";
 import { createWorld } from "./backends/index.js";
 import { McpHandler, serveStdio } from "./mcp.js";
@@ -39,11 +40,13 @@ Usage:
                                   Show what a running 'up' server recorded; optionally assert
   faultplane from-trace <trace.json> [-o out.yaml] [--name n] [--no-redact]
                                   Turn a production trace (OTLP JSON or chat transcript) into a scenario
+  faultplane api-diff <old-openapi> <new-openapi> [--scenarios <dir>] [--json]
+                                  Compare two local OpenAPI 3 files and list caller-breaking changes
   faultplane validate [paths...]   Check scenario files without running them
   faultplane demo                  Run the bundled demo: a naive agent fails, a careful one passes
   faultplane init [dir]            Write a starter scenario, config and starter agent
 
-Exit codes: 0 all passed, 1 a scenario failed, 2 usage or config error.
+Exit codes: 0 all passed, 1 a scenario failed or api-diff found a breaking change or a construct that differed and was not checked, 2 usage or config error.
 faultplane was previously published as fakeplane. The fakeplane command and FAKEPLANE_* variables still work.
 Docs: https://github.com/shmindmaster/faultplane`;
 
@@ -242,6 +245,22 @@ async function cmdFromTrace(args: string[]): Promise<number> {
   return 0;
 }
 
+function cmdApiDiff(args: string[]): number {
+  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { scenarios: { type: "string" }, json: { type: "boolean" } } });
+  const [oldFile, newFile] = positionals;
+  if (!oldFile || !newFile) fail("usage: faultplane api-diff <old-openapi> <new-openapi> [--scenarios <dir>] [--json]");
+  let result: ApiDiffResult;
+  try {
+    result = diffOpenApi(oldFile, newFile, values.scenarios);
+  } catch (err) {
+    if (err instanceof ApiDiffError) fail(err.message);
+    throw err;
+  }
+  if (values.json) process.stdout.write(JSON.stringify(result, null, 2) + "\n");
+  else process.stdout.write(formatApiDiff(result));
+  return apiDiffExitCode(result);
+}
+
 function cmdValidate(args: string[]): number {
   const { positionals } = parseArgs({ args, allowPositionals: true, options: {} });
   const list = loadScenarios(positionals.length ? positionals : ["scenarios"]);
@@ -315,6 +334,8 @@ async function main(argv: string[]): Promise<number> {
       return cmdReport(rest);
     case "from-trace":
       return cmdFromTrace(rest);
+    case "api-diff":
+      return cmdApiDiff(rest);
     case "validate":
       return cmdValidate(rest);
     case "demo":
