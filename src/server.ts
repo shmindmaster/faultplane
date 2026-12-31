@@ -51,8 +51,10 @@ export class FakeServer {
   async start(): Promise<ServerUrls> {
     this.server = createServer((req, res) => {
       this.handle(req, res).catch((err) => {
-        if (!res.headersSent) sendJson(res, 500, { error: { code: "faultplane_error", legacy_code: "fakeplane_error", message: err instanceof Error ? err.message : String(err) } });
-        else res.end();
+        if (!res.headersSent) {
+          if (err instanceof ApiError) sendJson(res, err.status, { error: { code: err.code, message: err.message } });
+          else sendJson(res, 500, { error: { code: "faultplane_error", legacy_code: "fakeplane_error", message: err instanceof Error ? err.message : String(err) } });
+        } else res.end();
       });
     });
     // `||`, not `??`: Node treats an empty host as every interface.
@@ -81,8 +83,14 @@ export class FakeServer {
   }
 
   private async handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
-    const url = new URL(req.url ?? "/", "http://faultplane.local");
-    let path = decodeURIComponent(url.pathname).replace(/\/+$/, "") || "/";
+    let url: URL;
+    let path: string;
+    try {
+      url = new URL(req.url ?? "/", "http://faultplane.local");
+      path = decodeURIComponent(url.pathname).replace(/\/+$/, "") || "/";
+    } catch {
+      return sendJson(res, 400, { error: { code: "bad_request", message: "Malformed request URL" } });
+    }
     const method = (req.method ?? "GET").toUpperCase();
     const query: Record<string, string> = Object.fromEntries(url.searchParams);
     const body = await readBody(req);

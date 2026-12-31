@@ -16,7 +16,7 @@ tags: [api, cli]
 | `run [paths]` | Run scenarios (default `scenarios/`). `--agent`, `--agent-url`, `--agent-module`, `--junit`, `--json`, `--markdown`, `--repeat`, `--filter`, `--bail`, `--verbose`, `--quiet`, `--config` |
 | `up` | Serve backends on `127.0.0.1:4010`. `--scenario`, `--port`, `--host`, `--record` |
 | `mcp` | Same tools as an MCP server over stdio. `--scenario`, `--record` |
-| `report` | Read a running `up` server; `--url`, `--assert`, `--json`. `script` assertions run in this process |
+| `report` | Read a running `up` server; `--url`, `--assert`, `--json` (outputs one JSON document including `ok` and `assertions` when `--assert` is set; exits 2 with one stderr line on non-2xx or non-JSON responses). `script` assertions run in this process |
 | `from-trace` | See [from-trace](../workflows/from-trace.md). `-o`, `--name`, `--no-redact` |
 | `api-diff` | See [API diff](../workflows/api-diff.md). `<old-openapi> <new-openapi>`, `--scenarios`, `--json` |
 | `validate` | Schema check without running |
