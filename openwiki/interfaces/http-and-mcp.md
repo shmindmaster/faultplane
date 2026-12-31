@@ -7,7 +7,7 @@ tags: [api, mcp]
 
 # HTTP, MCP and control endpoints
 
-One listener on `127.0.0.1` (random port for `run`, 4010 for `up`). A trailing `.json` is ignored. Bodies are JSON or form encoded, limited to 5 MiB. Source: [server.ts](../../src/server.ts); tests: [http.test.ts](../../test/http.test.ts).
+One listener on `127.0.0.1` (random port for `run`, 4010 for `up`). A trailing `.json` is ignored; malformed percent-encoded paths return `400 bad_request`. Bodies are JSON or form encoded, limited to 5 MiB. Source: [server.ts](../../src/server.ts); tests: [http.test.ts](../../test/http.test.ts).
 
 ## Backend routes
 

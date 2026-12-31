@@ -115,4 +115,10 @@ describe("HTTP fakes", () => {
     await server.start();
     expect((server as any).server.address().address).toBe("127.0.0.1");
   });
+
+  it("returns 400 bad_request for a malformed percent-encoded path", async () => {
+    const u = await start({ zendesk: {} });
+    const r = await json(await fetch(`${u.base}/%E0%A4%A`));
+    expect(r).toMatchObject({ status: 400, body: { error: { code: "bad_request", message: expect.any(String) } } });
+  });
 });
