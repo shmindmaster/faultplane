@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   npm:
-    name: Test and publish fakeplane to npm
+    name: Test and publish faultplane to npm
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

@@ -2,7 +2,7 @@ name: Publish npm packages
 
 # replyonce-v<version> publishes packages/replyonce and subtext-scan-v<version> publishes
 # packages/subtext-scan to npm through npm trusted publishing (GitHub Actions OIDC, no stored
-# token) with a provenance attestation. The root v<version> tag still releases fakeplane
+# token) with a provenance attestation. The root v<version> tag still releases faultplane
 # (release.yml) and is not matched here. Each npm package needs this repository and this
 # workflow file as its trusted publisher.
 # npm versions are immutable: a version that is already on npm is skipped when its contents are
