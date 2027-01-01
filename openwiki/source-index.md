@@ -22,9 +22,9 @@ Use the area and test links together. Categories follow path names. Fingerprints
 
 | Area | Files | Entry points | Fingerprint |
 |---|---:|---|---|
-| Documentation | 6 | [`ROADMAP.md`](../ROADMAP.md) · [`SECURITY.md`](../SECURITY.md) · [`CHANGELOG.md`](../CHANGELOG.md) · [`GOVERNANCE.md`](../GOVERNANCE.md) · [`CONTRIBUTING.md`](../CONTRIBUTING.md) | `3af1b1c4cc6d6499` |
+| Documentation | 6 | [`ROADMAP.md`](../ROADMAP.md) · [`SECURITY.md`](../SECURITY.md) · [`CHANGELOG.md`](../CHANGELOG.md) · [`GOVERNANCE.md`](../GOVERNANCE.md) · [`CONTRIBUTING.md`](../CONTRIBUTING.md) | `f9a8deb0574ac57c` |
 | Implementation | 1 | [`vitest.config.ts`](../vitest.config.ts) | `35a7a1a53ebc94e5` |
-| Project files | 5 | [`README.md`](../README.md) · [`package.json`](../package.json) · [`pyproject.toml`](../pyproject.toml) · [`AGENTS.md`](../AGENTS.md) · [`CLAUDE.md`](../CLAUDE.md) | `138003fc3f57acb9` |
+| Project files | 5 | [`README.md`](../README.md) · [`package.json`](../package.json) · [`pyproject.toml`](../pyproject.toml) · [`AGENTS.md`](../AGENTS.md) · [`CLAUDE.md`](../CLAUDE.md) | `9b628d66cc90dd03` |
 
 ## demo
 
@@ -117,7 +117,7 @@ Use the area and test links together. Categories follow path names. Fingerprints
 
 | Area | Files | Entry points | Fingerprint |
 |---|---:|---|---|
-| Implementation | 24 | [`src/index.ts`](../src/index.ts) · [`src/server.ts`](../src/server.ts) · [`src/backends/index.ts`](../src/backends/index.ts) · [`src/cli.ts`](../src/cli.ts) · [`src/mcp.ts`](../src/mcp.ts) | `cb65e9a56c460bed` |
+| Implementation | 24 | [`src/index.ts`](../src/index.ts) · [`src/server.ts`](../src/server.ts) · [`src/backends/index.ts`](../src/backends/index.ts) · [`src/cli.ts`](../src/cli.ts) · [`src/mcp.ts`](../src/mcp.ts) | `79c20af257276951` |
 | Project files | 1 | [`src/AGENTS.md`](../src/AGENTS.md) | `cc6a18522b77f60a` |
 
 ## test
