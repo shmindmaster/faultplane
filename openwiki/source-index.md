@@ -14,7 +14,7 @@ Use the area and test links together. Categories follow path names. Fingerprints
 
 | Area | Files | Entry points | Fingerprint |
 |---|---:|---|---|
-| Delivery | 7 | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) · [`.github/workflows/release.yml`](../.github/workflows/release.yml) · [`.github/workflows/packages.yml`](../.github/workflows/packages.yml) · [`.github/workflows/publish-pypi.yml`](../.github/workflows/publish-pypi.yml) · [`.github/workflows/openwiki-index.yml`](../.github/workflows/openwiki-index.yml) | `7fb1ad3def57d997` |
+| Delivery | 8 | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) · [`.github/workflows/release.yml`](../.github/workflows/release.yml) · [`.github/workflows/packages.yml`](../.github/workflows/packages.yml) · [`.github/workflows/publish-pypi.yml`](../.github/workflows/publish-pypi.yml) · [`.github/workflows/openwiki-index.yml`](../.github/workflows/openwiki-index.yml) | `25fbd5ca2b5bc994` |
 | Documentation | 1 | [`.github/pull_request_template.md`](../.github/pull_request_template.md) | `da2042ee31445018` |
 | Implementation | 1 | [`.github/openwiki_index.py`](../.github/openwiki_index.py) | `d1e63ef75600a2ea` |
 
@@ -37,7 +37,7 @@ Use the area and test links together. Categories follow path names. Fingerprints
 | Area | Files | Entry points | Fingerprint |
 |---|---:|---|---|
 | Documentation | 18 | [`docs/API.md`](../docs/API.md) · [`docs/DATA.md`](../docs/DATA.md) · [`docs/naming.md`](../docs/naming.md) · [`docs/PRODUCT.md`](../docs/PRODUCT.md) · [`docs/TESTING.md`](../docs/TESTING.md) | `263e58bec2213b1c` |
-| Operations | 2 | [`docs/DEPLOYMENT.md`](../docs/DEPLOYMENT.md) · [`docs/runbooks/ci-scenario-failure.md`](../docs/runbooks/ci-scenario-failure.md) | `e2189a1343457a22` |
+| Operations | 2 | [`docs/DEPLOYMENT.md`](../docs/DEPLOYMENT.md) · [`docs/runbooks/ci-scenario-failure.md`](../docs/runbooks/ci-scenario-failure.md) | `20f739096fde1b2a` |
 | Project files | 6 | [`docs/README.md`](../docs/README.md) · [`docs/product/README.md`](../docs/product/README.md) · [`docs/runbooks/README.md`](../docs/runbooks/README.md) · [`docs/development/README.md`](../docs/development/README.md) · [`docs/architecture/README.md`](../docs/architecture/README.md) | `13898bcdd3f82d26` |
 
 ## examples
