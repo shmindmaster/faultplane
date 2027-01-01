@@ -14,7 +14,7 @@ Use the area and test links together. Categories follow path names. Fingerprints
 
 | Area | Files | Entry points | Fingerprint |
 |---|---:|---|---|
-| Delivery | 7 | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) · [`.github/workflows/release.yml`](../.github/workflows/release.yml) · [`.github/workflows/packages.yml`](../.github/workflows/packages.yml) · [`.github/workflows/publish-pypi.yml`](../.github/workflows/publish-pypi.yml) · [`.github/workflows/openwiki-index.yml`](../.github/workflows/openwiki-index.yml) | `84209d812865b192` |
+| Delivery | 7 | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) · [`.github/workflows/release.yml`](../.github/workflows/release.yml) · [`.github/workflows/packages.yml`](../.github/workflows/packages.yml) · [`.github/workflows/publish-pypi.yml`](../.github/workflows/publish-pypi.yml) · [`.github/workflows/openwiki-index.yml`](../.github/workflows/openwiki-index.yml) | `7fb1ad3def57d997` |
 | Documentation | 1 | [`.github/pull_request_template.md`](../.github/pull_request_template.md) | `da2042ee31445018` |
 | Implementation | 1 | [`.github/openwiki_index.py`](../.github/openwiki_index.py) | `d1e63ef75600a2ea` |
 
