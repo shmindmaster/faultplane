@@ -1,7 +1,7 @@
 {
   "name": "faultplane",
   "mcpName": "io.github.shmindmaster/faultplane",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Your agent retried and the customer got two refunds. Replay timeouts, 429s and duplicate webhooks against your agent and fail CI first.",
   "license": "Apache-2.0",
   "author": "Sarosh Hussain (https://saroshhussain.com)",
