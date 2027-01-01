@@ -13,6 +13,10 @@ A library, a CLI, and a GitHub Action. Not a hosted service.
   publisher on npmjs.com is GitHub Actions, user `shmindmaster`, repository
   `faultplane`, workflow `release.yml`, no environment, with direct `npm publish`
   allowed. A new trusted publisher expires unless it publishes within 2 days.
+- After the npm release, add the GitHub release from the changelog, then list the version in
+  the MCP registry: run `.github/workflows/publish-mcp-registry.yml` on `main` by hand. It
+  publishes `server.json` as `io.github.shmindmaster/faultplane` through GitHub Actions OIDC.
+  A listed version cannot be replaced.
 - Monorepo packages use prefixed tags and never the bare `v*` tag: `replyonce-v<version>` and
   `subtext-scan-v<version>` (`publish-npm-packages.yml`), `replyonce-py-v<version>` and
   `prompt-safeguards-v<version>` (`publish-pypi.yml`, PyPI trusted publishing, environment
